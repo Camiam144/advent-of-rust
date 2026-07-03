@@ -25,10 +25,10 @@ pub fn solve() -> Result<()> {
 }
 
 struct Polyomino {
-    width: usize,
-    height: usize,
+    // width: usize,
+    // height: usize,
     num_tiles: usize,
-    repr: Vec<Vec<char>>,
+    // repr: Vec<Vec<char>>,
 }
 impl FromStr for Polyomino {
     type Err = &'static str;
@@ -37,8 +37,8 @@ impl FromStr for Polyomino {
         let mut num_tiles = 0;
         let poly_repr = parse_grid_char(s);
 
-        let height = poly_repr.len();
-        let width = poly_repr[0].len();
+        // let height = poly_repr.len();
+        // let width = poly_repr[0].len();
 
         for line in poly_repr.iter() {
             for c in line {
@@ -49,14 +49,17 @@ impl FromStr for Polyomino {
         }
 
         std::result::Result::Ok(Polyomino {
-            width,
-            height,
+            // width,
+            // height,
             num_tiles,
-            repr: poly_repr,
+            // repr: poly_repr,
         })
     }
 }
-fn parse_input(input: &str) -> (Vec<Polyomino>, Vec<(usize, usize, Vec<usize>)>) {
+
+type AllGrids = Vec<(usize, usize, Vec<usize>)>;
+
+fn parse_input(input: &str) -> (Vec<Polyomino>, AllGrids) {
     let (raw_polyominos, raw_grids) = input.rsplit_once("\n\n").unwrap();
 
     // Parse polyominos, then parse the grids.
@@ -147,7 +150,7 @@ fn solve_part1(input: &str) -> i32 {
     result
 }
 
-fn solve_part2(input: &str) -> i32 {
+fn solve_part2(_input: &str) -> i32 {
     // TODO: implementation
     0
 }
