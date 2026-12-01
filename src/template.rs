@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 pub fn create_day_file(year: u16, day: u8) -> Result<()> {
     let solution_path = PathBuf::from(format!("src/year{}/day{:02}.rs", year, day));
 
+    // TODO: Also check if input file exists and create it if it doesn't.
     if solution_path.exists() {
         anyhow::bail!(format!(
             "Solution already exists for year {} day {:02}",
@@ -36,12 +37,12 @@ pub fn solve() -> Result<()> {
     let input = load_input(YEAR, DAY)?;
     let start = std::time::Instant::now();
     let part1 = solve_part1(&input);
-    let p1 = std::time::Instant::now();
-    println!("Day DAY part 1: {} in {} μs", part1, (p1 - start).as_micros());
+    let p1 = start.elapsed();
+    println!("Day DAY part 1: {} in {} μs", part1, p1.as_micros());
     let start2 = std::time::Instant::now();
     let part2 = solve_part2(&input);
-    let p2 = std::time::Instant::now();
-    println!("Day DAY part 2: {} in {} μs", part2, (p2 - start2).as_micros());
+    let p2 = start2.elapsed();
+    println!("Day DAY part 2: {} in {} μs", part2, p2.as_micros());
     Ok(())
 }
 

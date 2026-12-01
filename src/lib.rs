@@ -4,6 +4,7 @@ use std::path::PathBuf;
 pub mod template;
 pub mod year2024;
 pub mod year2025;
+pub mod year2026;
 
 pub fn get_input_path(year: u16, day: u8) -> PathBuf {
     PathBuf::from(format!("input/year{}/day{:02}.txt", year, day))
@@ -47,6 +48,7 @@ impl Solutions {
         match year {
             2024 => Self::get_year_sols(year2024::SOLUTIONS, day),
             2025 => Self::get_year_sols(year2025::SOLUTIONS, day),
+            2026 => Self::get_year_sols(year2026::SOLUTIONS, day),
             _ => None,
         }
     }
@@ -58,13 +60,14 @@ impl Solutions {
     }
 
     pub fn list_years() -> Vec<u16> {
-        vec![2024, 2025]
+        vec![2024, 2025, 2026]
     }
 
     pub fn available_days(year: u16) -> Vec<u8> {
         let days = match year {
             2024 => &year2024::SOLUTIONS,
             2025 => &year2025::SOLUTIONS,
+            2026 => &year2026::SOLUTIONS,
             _ => return vec![],
         };
 
