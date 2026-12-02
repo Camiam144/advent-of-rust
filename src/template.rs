@@ -76,13 +76,15 @@ mod tests {
 
     #[test]
     fn test_part_one() {
+        let input = parse(EXAMPLE);
         let ans = 1;
-        assert_eq!(ans, solve_part1(EXAMPLE));
+        assert_eq!(ans, solve_part1(&input));
     }
     #[test]
     fn test_part_two() {
+        let input = parse(EXAMPLE);
         let ans = 1;
-        assert_eq!(ans, solve_part2(EXAMPLE));
+        assert_eq!(ans, solve_part2(&input));
     }
 }"#;
     template
