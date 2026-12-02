@@ -33,25 +33,37 @@ fn generate_template(year: u16, day: u8) -> String {
     let template = r#"use crate::load_input;
 use anyhow::Result;
 
+type Input = todo!();
+
 pub fn solve() -> Result<()> {
     let input = load_input(YEAR, DAY)?;
+    let start_parse = std::time::Instant::now();
+    let parsed_input = parse(&input);
+    let parse_time = start_parse.elapsed();
     let start = std::time::Instant::now();
-    let part1 = solve_part1(&input);
+    let part1 = solve_part1(&parsed_input);
     let p1 = start.elapsed();
-    println!("Day DAY part 1: {} in {} μs", part1, p1.as_micros());
     let start2 = std::time::Instant::now();
-    let part2 = solve_part2(&input);
+    let part2 = solve_part2(&parsed_input);
     let p2 = start2.elapsed();
+    let total = start_parse.elapsed();
+    println!("Day DAY parsing: {} μs", parse_time.as_micros());
+    println!("Day DAY part 1: {} in {} μs", part1, p1.as_micros());
     println!("Day DAY part 2: {} in {} μs", part2, p2.as_micros());
+    println!("Day DAY total: {} μs", total.as_micros());
     Ok(())
 }
 
-fn solve_part1(input: &str) -> i32 {
+fn parse(input: &str) -> Input {
+    todo!();
+}
+
+fn solve_part1(input: &Input) -> i32 {
     // TODO: implementation
     0
 }
 
-fn solve_part2(input: &str) -> i32 {
+fn solve_part2(input: &Input) -> i32 {
     // TODO: implementation
     0
 }
