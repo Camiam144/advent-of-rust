@@ -1,7 +1,7 @@
 use crate::{Grid, Point, load_input};
 use anyhow::Result;
 
-type Input = Grid<u8>;
+type Input = (i32, i32);
 
 pub fn solve() -> Result<()> {
     let input = load_input(2026, 3)?;
@@ -23,49 +23,9 @@ pub fn solve() -> Result<()> {
 }
 
 fn parse(input: &str) -> Input {
-    Grid::new_from_str(input)
-}
-
-fn solve_part1(input: &Input) -> i32 {
-    let mut num_squares = 0;
-    let all_points: Vec<Point> = input.find_all(&b'#').collect();
-
-    // Want to go through the points (start top left), find any in same row (top right corner),
-    // then look in same col (bottom left corner), then check bottom right.
-    // Break out on any failure, continue until no more points exist in same row,
-    // then move on.
-    for (idx, point) in all_points.iter().enumerate() {
-        for point2 in all_points[idx + 1..].iter() {
-            if point2.y == point.y && point.x < point2.x {
-                let dist = point.manhattan(point2);
-
-                let bottom_left = Point {
-                    x: point.x,
-                    y: point.y + dist,
-                };
-
-                let bottom_right = Point {
-                    x: point.x + dist,
-                    y: bottom_left.y,
-                };
-
-                if input.contains(&bottom_left)
-                    && input.get(&bottom_left).is_some_and(|v| v == &b'#')
-                    && input.contains(&bottom_right)
-                    && input.get(&bottom_right).is_some_and(|v| v == &b'#')
-                {
-                    num_squares += 1;
-                }
-            }
-        }
-    }
-
-    num_squares
-}
-
-fn solve_part2(input: &Input) -> i32 {
-    let mut num_squares = 0;
-    let all_points: Vec<Point> = input.find_all(&b'#').collect();
+    let grid = Grid::new_from_str(input);
+    let mut num_squares = (0, 0);
+    let all_points: Vec<Point> = grid.find_all(&b'#').collect();
 
     // Need to go through every point and check all points to the right and/or down.
     // And then check if the manhattan distance at each appropriate angle is there.
@@ -88,17 +48,28 @@ fn solve_part2(input: &Input) -> i32 {
                     y: bottom_left.y + d_y,
                 };
 
-                if input.contains(&bottom_left)
-                    && input.get(&bottom_left).is_some_and(|v| v == &b'#')
-                    && input.contains(&bottom_right)
-                    && input.get(&bottom_right).is_some_and(|v| v == &b'#')
+                if grid.contains(&bottom_left)
+                    && grid.get(&bottom_left).is_some_and(|v| v == &b'#')
+                    && grid.contains(&bottom_right)
+                    && grid.get(&bottom_right).is_some_and(|v| v == &b'#')
                 {
-                    num_squares += 1;
+                    num_squares.1 += 1;
+                    if point.y == point2.y {
+                        num_squares.0 += 1;
+                    }
                 }
             }
         }
     }
     num_squares
+}
+
+fn solve_part1(input: &Input) -> i32 {
+    input.0
+}
+
+fn solve_part2(input: &Input) -> i32 {
+    input.1
 }
 
 #[cfg(test)]
