@@ -64,8 +64,41 @@ fn solve_part1(input: &Input) -> i32 {
 }
 
 fn solve_part2(input: &Input) -> i32 {
-    // TODO: implementation
-    0
+    let mut num_squares = 0;
+    let all_points: Vec<Point> = input.find_all(&b'#').collect();
+
+    // Need to go through every point and check all points to the right and/or down.
+    // And then check if the manhattan distance at each appropriate angle is there.
+    // honestly this should be combined with part 1 because this solution is a superset
+    // of part 1.
+    for (idx, point) in all_points.iter().enumerate() {
+        for point2 in all_points[idx + 1..].iter() {
+            // Only look at rotated "top-right" possibilities.
+            if point.x < point2.x {
+                let d_x = (point2.x - point.x).abs();
+                let d_y = (point2.y - point.y).abs();
+
+                let bottom_left = Point {
+                    x: point.x - d_y,
+                    y: point.y + d_x,
+                };
+
+                let bottom_right = Point {
+                    x: bottom_left.x + d_x,
+                    y: bottom_left.y + d_y,
+                };
+
+                if input.contains(&bottom_left)
+                    && input.get(&bottom_left).is_some_and(|v| v == &b'#')
+                    && input.contains(&bottom_right)
+                    && input.get(&bottom_right).is_some_and(|v| v == &b'#')
+                {
+                    num_squares += 1;
+                }
+            }
+        }
+    }
+    num_squares
 }
 
 #[cfg(test)]
@@ -102,6 +135,38 @@ mod tests {
 #####
 #####";
 
+    // 1
+    const P2_EXAMPLE: &str = ".#...
+....#
+.....
+#....
+...#.";
+
+    // 6
+    const P2_EXAMPLE_2: &str = "..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..";
+
+    // 5
+    const P2_EXAMPLE_3: &str = "#.###
+.##.#
+##.##
+.#.#.
+.##.#";
+
+    // 196
+    const P2_EXAMPLE_4: &str = "#######
+#######
+#######
+#######
+#######
+#######
+#######";
+
     #[test]
     fn test_part_one() {
         let tests = [
@@ -117,9 +182,16 @@ mod tests {
     }
     #[test]
     fn test_part_two() {
-        let input = parse(EXAMPLE);
-        let ans = 1;
-        assert_eq!(ans, solve_part2(&input));
+        let tests = [
+            (P2_EXAMPLE, 1),
+            (P2_EXAMPLE_2, 6),
+            (P2_EXAMPLE_3, 5),
+            (P2_EXAMPLE_4, 196),
+        ];
+        for (example, ans) in tests.iter() {
+            let input = parse(example);
+            assert_eq!(*ans, solve_part2(&input));
+        }
     }
 }
 
