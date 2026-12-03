@@ -48,9 +48,7 @@ fn parse(input: &str) -> Input {
                     y: bottom_left.y + d_y,
                 };
 
-                if grid.contains(&bottom_left)
-                    && grid.get(&bottom_left).is_some_and(|v| v == &b'#')
-                    && grid.contains(&bottom_right)
+                if grid.get(&bottom_left).is_some_and(|v| v == &b'#')
                     && grid.get(&bottom_right).is_some_and(|v| v == &b'#')
                 {
                     num_squares.1 += 1;
@@ -165,4 +163,3 @@ mod tests {
         }
     }
 }
-
