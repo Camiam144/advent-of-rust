@@ -35,26 +35,27 @@ fn solve_part1(input: &Input) -> i32 {
     // Break out on any failure, continue until no more points exist in same row,
     // then move on.
     for (idx, point) in all_points.iter().enumerate() {
-        let valid_in_row = all_points
-            .iter()
-            .filter(|p2| p2.y == point.y && p2.x > point.x);
+        for point2 in all_points[idx + 1..].iter() {
+            if point2.y == point.y && point.x < point2.x {
+                let dist = point.manhattan(point2);
 
-        for top_right in valid_in_row {
-            let dist = point.manhattan(top_right);
+                let bottom_left = Point {
+                    x: point.x,
+                    y: point.y + dist,
+                };
 
-            let bottom_left = Point {
-                x: point.x,
-                y: point.y + dist,
-            };
+                let bottom_right = Point {
+                    x: point.x + dist,
+                    y: bottom_left.y,
+                };
 
-            let bottom_right = Point {
-                x: point.x + dist,
-                y: bottom_left.y,
-            };
-
-            if all_points[idx..].contains(&bottom_left) && all_points[idx..].contains(&bottom_right)
-            {
-                num_squares += 1;
+                if input.contains(&bottom_left)
+                    && input.get(&bottom_left).is_some_and(|v| v == &b'#')
+                    && input.contains(&bottom_right)
+                    && input.get(&bottom_right).is_some_and(|v| v == &b'#')
+                {
+                    num_squares += 1;
+                }
             }
         }
     }
