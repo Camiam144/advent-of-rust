@@ -30,6 +30,10 @@ fn parse(input: &str) -> Input {
         .collect()
 }
 
+fn calc_min_instructions(barcode: &[u8]) -> usize {
+    todo!()
+}
+
 fn solve_part1(input: &Input) -> i32 {
     // So I think we're looking for the smallest repeating substring within
     // the input. All strings are 2-8 chars long (inclusive). Question marks
@@ -94,8 +98,45 @@ fn solve_part1(input: &Input) -> i32 {
 }
 
 fn solve_part2(input: &Input) -> i32 {
-    // TODO: implementation
-    0
+    // All one big instruction now. Can I use the same approach but one pass and
+    // with a vector?
+    let big_barcode: Vec<u8> = input.iter().flatten().copied().collect();
+    let mut window = vec![b'?'; big_barcode.len()];
+    let mut valid = false;
+    let mut window_len = 1;
+    // println!("Barcode: {:?}", barcode);
+    'bigloop: while !valid && window_len < big_barcode.len() {
+        window.fill(b'?');
+        // println!("Trying window len {}", window_len);
+
+        for chunk in big_barcode.chunks(window_len) {
+            // println!("Chunk {:?}", chunk);
+            for (i, elem) in chunk.iter().enumerate() {
+                // println!("elem: {}, window_ elem {}", elem, window[i]);
+                if elem == &window[i] {
+                    // if barcode element and window match, we're good,
+                    // can be both matching letters or both "?".
+                    // println!("match")
+                } else if elem != &b'?' && window[i] == b'?' {
+                    // if barcode element is a letter and window element is a '?'
+                    // then populate the window with the barcode element
+                    // println!("set window val at index {} to {}", i, elem);
+                    window[i] = *elem;
+                } else if elem != &b'?' && window[i] != b'?' && elem != &window[i] {
+                    // Neither element is a ? and they aren't the same, we have
+                    // a collision and this window is invalid.
+                    // println!("collision, increasing window size");
+                    window_len += 1;
+                    continue 'bigloop;
+                }
+            }
+        }
+        // We finished all chunks without breaking
+        // println!("all good with window size {}", window_len);
+        valid = true;
+    }
+
+    window_len as i32
 }
 
 #[cfg(test)]
@@ -109,6 +150,21 @@ o??v???y
 ??b?????
 ???";
 
+    const EXAMPLE_2: &str = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+
     #[test]
     fn test_part_one() {
         let input = parse(EXAMPLE);
@@ -117,8 +173,8 @@ o??v???y
     }
     #[test]
     fn test_part_two() {
-        let input = parse(EXAMPLE);
-        let ans = 1;
+        let input = parse(EXAMPLE_2);
+        let ans = 16;
         assert_eq!(ans, solve_part2(&input));
     }
 }
