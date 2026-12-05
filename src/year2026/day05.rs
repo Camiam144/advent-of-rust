@@ -1,7 +1,10 @@
 use crate::load_input;
 use anyhow::Result;
 use itertools::Itertools;
-use std::{collections::HashSet, str::FromStr};
+use std::{
+    collections::{HashSet, VecDeque},
+    str::FromStr,
+};
 
 type Input = Vec<Op>;
 
@@ -78,6 +81,19 @@ impl FromStr for Op {
     }
 }
 
+impl Op {
+    pub fn do_op(&self, x: usize) -> usize {
+        match self {
+            Op::Append(v) => x * 10 + v,
+            Op::Mul(v) => x * v,
+            Op::IntDiv(v) => x / v,
+            Op::Replace((f, t)) => swap_digits(x, *f, *t),
+            Op::Oct => to_oct_from_dec(x),
+            Op::Bksp => x / 10,
+        }
+    }
+}
+
 #[inline]
 fn to_oct_from_dec(val: usize) -> usize {
     if val == 0 {
@@ -126,7 +142,7 @@ fn solve_part1(input: &Input) -> usize {
     let mut seen_values = HashSet::with_capacity(500);
     seen_values.insert(0);
 
-    // This is going to be very slow.
+    // This might be very slow (it's not bad actually).
     let filtered_ops: Vec<_> = (1..=3)
         .flat_map(|n| std::iter::repeat_n(input, n).multi_cartesian_product())
         .collect();
@@ -134,25 +150,50 @@ fn solve_part1(input: &Input) -> usize {
     for op_combo in filtered_ops.iter() {
         let mut val = 0;
         for op in op_combo {
-            match op {
-                Op::Append(v) => val = val * 10 + v,
-                Op::Mul(v) => val *= v,
-                Op::IntDiv(v) => val /= v,
-                Op::Replace((f, t)) => val = swap_digits(val, *f, *t),
-                Op::Oct => val = to_oct_from_dec(val),
-                Op::Bksp => val /= 10,
-            }
+            val = op.do_op(val);
         }
-
         seen_values.insert(val);
     }
 
     seen_values.iter().sum()
 }
 
-fn solve_part2(input: &Input) -> i32 {
-    // TODO: implementation
-    0
+fn solve_part2(input: &Input) -> usize {
+    // This part is kind of an inverse of P1. Instead of "given 3 presses, what
+    // what numbers can be made?" The question is "given all numbers from 0 to 9999,
+    // how many of them can be made with any number of presses?"
+    // Idea: Can we BFS over some space of arbitrary size? How do we do this?
+    // Do I enqueue vectors of the path I want to explore, and if I hit a value
+    // I've already seen I stop because I'm going to cycle? I think I have to enqueue
+    // the entire path.
+
+    let mut seen_values = HashSet::with_capacity(10000);
+    seen_values.insert(0);
+
+    let mut queue: VecDeque<Vec<&Op>> = VecDeque::new();
+
+    for op in input {
+        queue.push_back(vec![op]);
+    }
+
+    while let Some(path) = queue.pop_front() {
+        let mut val = 0;
+
+        for &op in path.iter() {
+            val = op.do_op(val);
+        }
+
+        // This is true if the val is new
+        if val <= 9999 && seen_values.insert(val) {
+            for op in input {
+                let mut newpath = path.clone();
+                newpath.push(op);
+                queue.push_back(newpath);
+            }
+        }
+    }
+
+    seen_values.iter().sum()
 }
 
 #[cfg(test)]
@@ -193,7 +234,7 @@ mod tests {
     #[test]
     fn test_part_two() {
         let input = parse(EXAMPLE);
-        let ans = 1;
+        let ans = 35332647;
         assert_eq!(ans, solve_part2(&input));
     }
 }
