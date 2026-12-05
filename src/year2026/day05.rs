@@ -1,10 +1,7 @@
 use crate::load_input;
 use anyhow::Result;
 use itertools::Itertools;
-use std::{
-    collections::{HashSet, VecDeque},
-    str::FromStr,
-};
+use std::{collections::VecDeque, str::FromStr};
 
 type Input = Vec<Op>;
 
@@ -139,8 +136,8 @@ fn solve_part1(input: &Input) -> usize {
     // We can brute force this by generating every 1, 2, and 3 element combination
     // of options, pruning the invalid or no-op ones, holding the results in a
     // set, and then summing the set at the end.
-    let mut seen_values = HashSet::with_capacity(500);
-    seen_values.insert(0);
+    let mut seen_values: [bool; 1000] = [false; 1000];
+    seen_values[0] = true;
 
     // This might be very slow (it's not bad actually).
     let filtered_ops: Vec<_> = (1..=3)
@@ -152,10 +149,14 @@ fn solve_part1(input: &Input) -> usize {
         for op in op_combo {
             val = op.do_op(val);
         }
-        seen_values.insert(val);
+        seen_values[val] = true;
     }
 
-    seen_values.iter().sum()
+    // Need to get indices, too.
+    seen_values
+        .iter()
+        .enumerate()
+        .fold(0, |acc, (idx, &t)| if t { acc + idx } else { acc })
 }
 
 fn solve_part2(input: &Input) -> usize {
@@ -167,8 +168,8 @@ fn solve_part2(input: &Input) -> usize {
     // I've already seen I stop because I'm going to cycle? I think I have to enqueue
     // the entire path. (I don't, path doesn't actually matter)
 
-    let mut seen_values = HashSet::with_capacity(10000);
-    seen_values.insert(0);
+    let mut seen_values: [bool; 10000] = [false; 10000];
+    seen_values[0] = true;
 
     let mut queue: VecDeque<(&Op, usize)> = VecDeque::with_capacity(10000);
 
@@ -180,14 +181,18 @@ fn solve_part2(input: &Input) -> usize {
         let newval = op.do_op(val);
 
         // This is true if the val is new
-        if newval <= 9999 && seen_values.insert(newval) {
+        if newval <= 9999 && !seen_values[newval] {
+            seen_values[newval] = true;
             for op in input {
                 queue.push_back((op, newval));
             }
         }
     }
 
-    seen_values.iter().sum()
+    seen_values
+        .iter()
+        .enumerate()
+        .fold(0, |acc, (idx, &t)| if t { acc + idx } else { acc })
 }
 
 #[cfg(test)]
@@ -232,4 +237,3 @@ mod tests {
         assert_eq!(ans, solve_part2(&input));
     }
 }
-
