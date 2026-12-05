@@ -165,30 +165,24 @@ fn solve_part2(input: &Input) -> usize {
     // Idea: Can we BFS over some space of arbitrary size? How do we do this?
     // Do I enqueue vectors of the path I want to explore, and if I hit a value
     // I've already seen I stop because I'm going to cycle? I think I have to enqueue
-    // the entire path.
+    // the entire path. (I don't, path doesn't actually matter)
 
     let mut seen_values = HashSet::with_capacity(10000);
     seen_values.insert(0);
 
-    let mut queue: VecDeque<Vec<&Op>> = VecDeque::new();
+    let mut queue: VecDeque<(&Op, usize)> = VecDeque::with_capacity(10000);
 
     for op in input {
-        queue.push_back(vec![op]);
+        queue.push_back((op, 0));
     }
 
-    while let Some(path) = queue.pop_front() {
-        let mut val = 0;
-
-        for &op in path.iter() {
-            val = op.do_op(val);
-        }
+    while let Some((op, val)) = queue.pop_front() {
+        let newval = op.do_op(val);
 
         // This is true if the val is new
-        if val <= 9999 && seen_values.insert(val) {
+        if newval <= 9999 && seen_values.insert(newval) {
             for op in input {
-                let mut newpath = path.clone();
-                newpath.push(op);
-                queue.push_back(newpath);
+                queue.push_back((op, newval));
             }
         }
     }
