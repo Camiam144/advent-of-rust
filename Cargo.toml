@@ -13,3 +13,8 @@ good_lp = { version = "*", features = ["scip", "scip_bundled"], default-features
 
 [dev-dependencies]
 criterion = "0.8.2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codgen-units = 1
