@@ -1,10 +1,9 @@
-use core::num;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use crate::load_input;
+use crate::{Grid, Point, load_input};
 use anyhow::Result;
 
-type Input = HashMap<usize, Vec<usize>>;
+type Input = Grid<usize>;
 
 pub fn solve() -> Result<()> {
     let input = load_input(2026, 6)?;
@@ -25,8 +24,72 @@ pub fn solve() -> Result<()> {
     Ok(())
 }
 
+fn map_grid(input: &HashMap<usize, Vec<usize>>) -> Grid<usize> {
+    // I couldn't figure out how to do this with math. I think the answer is to
+    // reconstruct the entire grid, transform it onto the given coordinates, and then
+    // simply read the answer.
+    // We start at any corner, call that Point(0,0), and then move in one direction
+    // until we hit the next corner, then we can just go row-by-row until we're done.
+    let size = input.keys().len().isqrt();
+    let mut mapped_grid = Grid::new(size, size, 0);
+    let mut placed = HashSet::new();
+
+    // Find a corner, any corner
+    let corners: Vec<usize> = input
+        .iter()
+        .filter_map(|(k, v)| if v.len() == 2 { Some(*k) } else { None })
+        .collect();
+
+    let mut light = corners[0];
+    *mapped_grid.get_mut(&Point { x: 0, y: 0 }).unwrap() = light;
+    placed.insert(light);
+
+    // Lay out the first row
+    // Have to find the linked values that aren't middle pieces
+    for x in 1..size {
+        let next_light = input
+            .get(&light)
+            .unwrap()
+            .iter()
+            .find(|&l| !placed.contains(l) && input.get(l).unwrap().len() <= 3)
+            .unwrap();
+        light = *next_light;
+        *mapped_grid.get_mut(&Point { x: x as i32, y: 0 }).unwrap() = light;
+        placed.insert(light);
+    }
+
+    // Finish the rest of the grid
+    for y in 1..size {
+        for x in 0..size {
+            let prev_row_light = mapped_grid
+                .get(&Point {
+                    x: x as i32,
+                    y: y as i32 - 1,
+                })
+                .unwrap();
+            // If we go left to right one row at a time we will always have exactly one light we
+            // haven't seen
+            let light = input
+                .get(prev_row_light)
+                .unwrap()
+                .iter()
+                .find(|&l| !placed.contains(l))
+                .unwrap();
+            *mapped_grid
+                .get_mut(&Point {
+                    x: x as i32,
+                    y: y as i32,
+                })
+                .unwrap() = *light;
+            placed.insert(*light);
+        }
+    }
+
+    // println!("{:?}", mapped_grid);
+    mapped_grid
+}
+
 fn parse(input: &str) -> Input {
-    // Start with a simple parse
     let mut map: HashMap<usize, Vec<usize>> = HashMap::new();
 
     for l in input.lines() {
@@ -49,77 +112,38 @@ fn parse(input: &str) -> Input {
             .or_insert(conns);
     }
 
-    map
-}
-
-fn bfs_p1(
-    input: &Input,
-    start: usize,
-    queue: &mut VecDeque<(usize, usize)>,
-    visited: &mut HashMap<usize, usize>,
-) -> f32 {
-    queue.push_back((start, 0));
-
-    while let Some((curr, len)) = queue.pop_front() {
-        if visited.contains_key(&curr) {
-            continue;
-        }
-        visited.insert(curr, len);
-
-        // Any potential middle must have 4 connections
-        if let Some(conns) = input.get(&curr)
-            && conns.len() == 4
-        {
-            for next in conns {
-                if !visited.contains_key(next) {
-                    queue.push_back((*next, len + 1));
-                }
-            }
-        }
-    }
-    // Calc average distance
-    if visited.is_empty() {
-        0.0
-    } else {
-        visited.values().sum::<usize>() as f32 / visited.len() as f32
-    }
+    map_grid(&map)
 }
 
 fn solve_part1(input: &Input) -> usize {
-    // To find the center of the grid, we need to find the node with the lowest
-    // average shortest path length to *all* other nodes. This is a BFS from every
-    // node to every node. There might be some way to shorten this.
-    //
-    // Both the visited set and the avg distance tracker could be done via arrays
-    // buffer is (current light, next light, total path length)
-    let mut buffer: VecDeque<(usize, usize)> = VecDeque::new();
-    let mut visited: HashMap<usize, usize> = HashMap::new();
+    // Find the center of the grid
+    let x = input.width / 2;
+    let y = input.height / 2;
 
-    let mut middle_light = 0;
-    let mut min_avg = f32::MAX;
-
-    for light in input.keys() {
-        // We know the center light must have 4 connections as the problem setup
-        // is a square grid.
-        if input.get(light).is_some_and(|conns| conns.len() < 4) {
-            continue;
-        }
-        buffer.clear();
-        visited.clear();
-        let avg_dist = bfs_p1(input, *light, &mut buffer, &mut visited);
-        if avg_dist < min_avg {
-            min_avg = avg_dist;
-            middle_light = *light;
-        }
-        // avg_distances.insert(*light, avg_dist);
-    }
-
-    middle_light
+    *input
+        .get(&Point {
+            x: x as i32,
+            y: y as i32,
+        })
+        .unwrap()
 }
 
-fn solve_part2(input: &Input) -> i32 {
-    // TODO: implementation
-    0
+fn solve_part2(input: &Input) -> String {
+    // In this problem I'm given 3 coordinates for lights 1, 2, and 3 and need
+    // to find the coordinate of light 2026. Given these three coordinates and their lights,
+    // I need to determine the transformation to map my old grid onto these three points.
+
+    let locs = [Point::new(47, 30), Point::new(29, 59), Point::new(56, 35)];
+    let original = [
+        input.find(&1).unwrap(),
+        input.find(&2).unwrap(),
+        input.find(&3).unwrap(),
+    ];
+
+    println!("{:?}", original);
+
+    let loc = locs[0];
+    format!("{},{}", loc.x, loc.y)
 }
 
 #[cfg(test)]
@@ -143,8 +167,7 @@ mod tests {
     #[test]
     fn test_part_two() {
         let input = parse(EXAMPLE);
-        let ans = 1;
+        let ans = "12,22".to_string();
         assert_eq!(ans, solve_part2(&input));
     }
 }
-

@@ -82,6 +82,16 @@ impl Grid<u8> {
     }
 }
 
+impl<T: Copy> Grid<T> {
+    pub fn new(width: usize, height: usize, initial_value: T) -> Grid<T> {
+        Grid {
+            width,
+            height,
+            bytes: vec![initial_value; width * height],
+        }
+    }
+}
+
 impl Display for Grid<u8> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for row in self.bytes.chunks(self.width) {
