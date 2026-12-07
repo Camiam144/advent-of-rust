@@ -128,22 +128,56 @@ fn solve_part1(input: &Input) -> usize {
         .unwrap()
 }
 
+// Use these points to represent vectors
+fn cross_product(v1: &Point, v2: &Point) -> i32 {
+    v1.x * v2.y - v1.y * v2.x
+}
+
 fn solve_part2(input: &Input) -> String {
     // In this problem I'm given 3 coordinates for lights 1, 2, and 3 and need
     // to find the coordinate of light 2026. Given these three coordinates and their lights,
     // I need to determine the transformation to map my old grid onto these three points.
 
-    let locs = [Point::new(47, 30), Point::new(29, 59), Point::new(56, 35)];
-    let original = [
+    let [d, e, f] = [Point::new(47, 30), Point::new(29, 59), Point::new(56, 35)];
+    let [a, b, c, target] = [
         input.find(&1).unwrap(),
         input.find(&2).unwrap(),
         input.find(&3).unwrap(),
+        input.find(&2026).unwrap(),
     ];
 
-    println!("{:?}", original);
+    // println!("a {:?}, b {:?}, c {:?}, target {:?}", a, b, c, target);
+    // println!("a' {:?}, b' {:?}, c' {:?}", d, e, f);
 
-    let loc = locs[0];
-    format!("{},{}", loc.x, loc.y)
+    // Arbitrarily define light 1 as the origin of both coordinates.
+    // We have 2 basis vectors: 1-2 and 1-3 that we can map between the coordinates,
+    // and then we can calculate the 1-2026 vector transformation.
+    let [db, dc, dtarget] = [b, c, target].map(|point| point - a);
+    // println!("db {:?}, dc {:?}, dtarget {:?}", db, dc, dtarget);
+    // New basis vectors i, j. Need to map t, u, onto i, j.
+    let [de, df] = [e, f].map(|point| point - d);
+    // println!("de {:?}, df {:?}", de, df);
+
+    // Do Cramer's Rule I guess? I so forget all my geometry. Thanks Gemini for the explanation I
+    // guess.
+    let det = cross_product(&db, &dc);
+    let sx_num = de * dc.y - df * db.y;
+    let sx = Point {
+        x: sx_num.x / det,
+        y: sx_num.y / det,
+    };
+    let sy_num = de * (-dc.x) + df * db.x;
+    let sy = Point {
+        x: sy_num.x / det,
+        y: sy_num.y / det,
+    };
+    // println!("sx_num {:?}, sy_num {:?}", sx_num, sy_num);
+    // println!("det {}, sx {:?}, sy {:?}", det, sx, sy);
+
+    // Then allegedly
+    let mapped_target = d + sx * dtarget.x + sy * dtarget.y;
+
+    format!("{},{}", mapped_target.x, mapped_target.y)
 }
 
 #[cfg(test)]
