@@ -1,4 +1,4 @@
-use crate::{Grid, Point, load_input};
+use crate::{grid::Grid, load_input, point::Point};
 use anyhow::Result;
 
 type Input = (i32, i32);

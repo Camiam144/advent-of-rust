@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{Point, load_input};
+use crate::{load_input, point::Point};
 use anyhow::Result;
 
 type Input = HashMap<String, Vec<Instruction>>;
@@ -159,4 +159,3 @@ D is between E and B";
         assert_eq!(ans, solve_part2(&input));
     }
 }
-

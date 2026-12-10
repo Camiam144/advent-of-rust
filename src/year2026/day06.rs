@@ -1,6 +1,6 @@
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
-use crate::{Grid, Point, load_input};
+use crate::{grid::Grid, load_input, point::Point};
 use anyhow::Result;
 
 type Input = Grid<usize>;

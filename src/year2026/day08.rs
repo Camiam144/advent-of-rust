@@ -1,5 +1,3 @@
-use std::collections::VecDeque;
-
 use crate::load_input;
 use anyhow::Result;
 
@@ -179,4 +177,3 @@ Password length: 8";
         assert_eq!(ans, solve_part2(&input));
     }
 }
-

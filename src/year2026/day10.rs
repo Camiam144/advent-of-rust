@@ -1,9 +1,10 @@
-use std::{
-    collections::{HashSet, VecDeque},
-    str::SplitWhitespace,
-};
+use std::collections::{HashSet, VecDeque};
 
-use crate::{Grid, ORTHOGONAL, Point, load_input};
+use crate::{
+    grid::Grid,
+    load_input,
+    point::{ORTHOGONAL, Point},
+};
 use anyhow::Result;
 
 type Input = Vec<Grid<u8>>;
@@ -90,8 +91,19 @@ fn solve_part2(input: &Input) -> usize {
     // time. Can I still do a BFS but now I move all of the robots simultaneously and my seen list
     // becomes the space of all three robots at the same time? This seems like a friggin huge
     // problem space to solve so there must be a heuristic? Can I do something like A* where at
-    // every step I prefer to move to the exit first?
-    0
+    // every step I prefer to move to the exit first? Let's try A*, I've never written A* before.
+    let mut ans = 1;
+
+    let mut seen: HashSet<(Point, Point, Point, usize)> = HashSet::with_capacity(1000);
+    let mut queue: VecDeque<(Point, usize)> = VecDeque::with_capacity(1000);
+
+    for grid in input {
+        seen.clear();
+        queue.clear();
+        let starts = grid.find_all(&START);
+    }
+
+    ans
 }
 
 #[cfg(test)]
@@ -134,8 +146,7 @@ mod tests {
     #[test]
     fn test_part_two() {
         let input = parse(EXAMPLE);
-        let ans = 1;
+        let ans = 21 * 16 * 34;
         assert_eq!(ans, solve_part2(&input));
     }
 }
-

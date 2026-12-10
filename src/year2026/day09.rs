@@ -1,4 +1,7 @@
-use crate::{DOWN, Grid, LEFT, ORTHOGONAL, Point, RIGHT, UP, load_input};
+use crate::{
+    grid::Grid, load_input, point::DOWN, point::LEFT, point::ORTHOGONAL, point::Point,
+    point::RIGHT, point::UP,
+};
 use anyhow::Result;
 use itertools::izip;
 
