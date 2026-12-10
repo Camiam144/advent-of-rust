@@ -45,8 +45,6 @@ pub fn parse_grid_char(input: &str) -> Vec<Vec<char>> {
 
 /// Point structure for ease of use on grid problems.
 /// Also has a manhattan distance function for convienence.
-/// Also probably want U/D/L/R and Orthogonal values at some point.
-/// Right now I have the option for "relative" points, but idk if I need that
 #[derive(Debug, Default, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct Point {
     pub x: i32,
@@ -58,6 +56,12 @@ impl Display for Point {
         write!(f, "{},{}", self.x, self.y)
     }
 }
+
+pub const UP: Point = Point { x: 0, y: -1 };
+pub const DOWN: Point = Point { x: 0, y: 1 };
+pub const LEFT: Point = Point { x: -1, y: 0 };
+pub const RIGHT: Point = Point { x: 1, y: 0 };
+pub const ORTHOGONAL: [Point; 4] = [UP, RIGHT, DOWN, LEFT];
 
 impl Point {
     pub fn new(x: i32, y: i32) -> Self {
@@ -185,7 +189,7 @@ impl<T: PartialEq> Grid<T> {
 }
 
 impl<T> Grid<T> {
-    pub fn contains(&self, point: &Point) -> bool {
+    fn contains(&self, point: &Point) -> bool {
         0 <= point.x && point.x < self.width as i32 && 0 <= point.y && point.y < self.height as i32
     }
 
@@ -194,11 +198,17 @@ impl<T> Grid<T> {
     }
 
     pub fn get(&self, point: &Point) -> Option<&T> {
+        if !self.contains(point) {
+            return None;
+        }
         self.bytes
             .get((self.width * point.y as usize) + point.x as usize)
     }
 
     pub fn get_mut(&mut self, point: &Point) -> Option<&mut T> {
+        if !self.contains(point) {
+            return None;
+        }
         self.bytes
             .get_mut((self.width * point.y as usize) + point.x as usize)
     }
