@@ -9,7 +9,7 @@ mod day07;
 mod day08;
 mod day09;
 mod day10;
-// mod day11;
+mod day11;
 // mod day12;
 
 pub const SOLUTIONS: &[(&str, SolverFn)] = &[
@@ -24,6 +24,6 @@ pub const SOLUTIONS: &[(&str, SolverFn)] = &[
     ("8", day08::solve),
     ("9", day09::solve),
     ("10", day10::solve),
-    // ("11", day11::solve),
+    ("11", day11::solve),
     // ("12", day12::solve),
 ];
