@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::{load_input, point::Point};
 use anyhow::Result;
+use good_lp::{Constraint, ProblemVariables, Solution, SolverModel, Variable, constraint, scip};
 
 type Input = HashMap<String, Vec<Instruction>>;
 
@@ -125,12 +126,111 @@ fn solve_part1(input: &Input) -> String {
     format!("{}", coord)
 }
 
-fn solve_part2(input: &Input) -> i32 {
+#[derive(Default)]
+struct StringIdxer {
+    map: HashMap<String, usize>,
+    list: Vec<String>,
+}
+
+impl StringIdxer {
+    pub fn get_or_insert(&mut self, s: &str) -> usize {
+        if let Some(&idx) = self.map.get(s) {
+            return idx;
+        }
+
+        let curr_idx = self.list.len();
+        self.list.push(s.to_owned());
+        self.map.insert(s.to_owned(), curr_idx);
+        curr_idx
+    }
+}
+
+fn solve_part2(input: &Input) -> String {
     // Part 2 is "find the X". I assume this now sucks.
     // It does. The only appearance of X is "RHTC is between QNCRK and X".
-    // So I need to work backwards. I bet some of this shit is RHS only, too.
+    // So I need to work backwards. I bet some of this stuff is RHS only, too.
     // Yeah like manually following a few steps back and we've got a RHS only.
-    0
+    // I will try doing this with a linear solver like I did last year.
+    // I will need to convert each string to an index so I can programatically add them into the
+    // linear solver and then also recover the value that I need.
+    let mut str_map = StringIdxer::default();
+    let mut constraints: Vec<Constraint> = Vec::new();
+    // Iterate through the instructions, convert the strings to indices, add the constraint (as a
+    // f32 not an i32). How do I get this to solve both x and y?
+    for (point_name, instrs) in input {
+        // Map out all of the variables to indices
+        str_map.get_or_insert(point_name);
+        for inst in instrs {
+            match inst {
+                Instruction::Point(_) => {}
+                Instruction::Offset(_, nm) => {
+                    str_map.get_or_insert(nm);
+                }
+                Instruction::Range(nm1, nm2) => {
+                    str_map.get_or_insert(nm1);
+                    str_map.get_or_insert(nm2);
+                }
+            }
+        }
+    }
+    // Set up our initial problem
+    // need 2x variables to account for x and y coords
+    let num_vars = str_map.map.len() * 2;
+    let mut problem = ProblemVariables::new();
+    let vars: Vec<Variable> = (0..num_vars).map(|_| problem.add_variable()).collect();
+
+    // Now add the constraints?
+    for (pt_nm, instrs) in input {
+        let x_idx = str_map.map.get(pt_nm).unwrap() * 2;
+        let y_idx = x_idx + 1;
+
+        for inst in instrs {
+            match inst {
+                Instruction::Point(point) => {
+                    let xcons = constraint!(vars[x_idx] == point.x as f32);
+                    let ycons = constraint!(vars[y_idx] == point.y as f32);
+                    constraints.push(xcons);
+                    constraints.push(ycons);
+                }
+                Instruction::Offset(point, nm) => {
+                    let nx_idx = str_map.map.get(nm).unwrap() * 2;
+                    let ny_idx = nx_idx + 1;
+                    let xcons = constraint!(vars[x_idx] == vars[nx_idx] + point.x as f32);
+                    let ycons = constraint!(vars[y_idx] == vars[ny_idx] + point.y as f32);
+                    constraints.push(xcons);
+                    constraints.push(ycons);
+                }
+                Instruction::Range(nm1, nm2) => {
+                    let nm1x_idx = str_map.map.get(nm1).unwrap() * 2;
+                    let nm1y_idx = nm1x_idx + 1;
+                    let nm2x_idx = str_map.map.get(nm2).unwrap() * 2;
+                    let nm2y_idx = nm2x_idx + 1;
+                    let xcons = constraint!(vars[x_idx] == (vars[nm2x_idx] + vars[nm1x_idx]) / 2);
+                    let ycons = constraint!(vars[y_idx] == (vars[nm2y_idx] + vars[nm1y_idx]) / 2);
+                    constraints.push(xcons);
+                    constraints.push(ycons);
+                }
+            }
+        }
+    }
+    let mut model = problem.maximise(0.0).using(scip);
+    let result = model.with_all(constraints).solve();
+
+    let mut coord = "0,0".to_string();
+    match result {
+        Ok(res) => {
+            let xx_idx = str_map.map.get("X").unwrap() * 2;
+            let xy_idx = xx_idx + 1;
+            let xxval = res.value(vars[xx_idx]);
+            let xyval = res.value(vars[xy_idx]);
+
+            coord = format!("{},{}", xxval, xyval);
+            // println!("{}", coord)
+        }
+        Err(_) => println!("Error with problem"),
+    };
+
+    coord
 }
 
 #[cfg(test)]
@@ -146,6 +246,18 @@ SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B";
 
+    const EXAMPLE_2: &str = "A is at 10,20
+A is +2,-4 from B
+M is at 6,30
+M is between B and D
+P is between D and Q
+P is between E and Q
+U is between E and V
+U is between W and Y
+Z is between Y and K
+Z is between V and K
+W is +3,+3 from X";
+
     #[test]
     fn test_part_one() {
         let input = parse(EXAMPLE);
@@ -154,8 +266,8 @@ D is between E and B";
     }
     #[test]
     fn test_part_two() {
-        let input = parse(EXAMPLE);
-        let ans = 1;
+        let input = parse(EXAMPLE_2);
+        let ans = "1,33".to_string();
         assert_eq!(ans, solve_part2(&input));
     }
 }
