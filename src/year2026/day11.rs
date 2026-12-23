@@ -123,7 +123,7 @@ fn solve_part2(input: &Input) -> usize {
 
     for (op, cond) in input.iter().rev() {
         for Range { start, end } in intervals.iter() {
-            // If we're always going to do the transformation first
+            // If we're always going to do the transformation first just do them
             let new = match op {
                 Operation::Add(val) => {
                     let s = start.saturating_sub(*val);
@@ -131,24 +131,59 @@ fn solve_part2(input: &Input) -> usize {
                     s..e
                 }
                 Operation::SubFrom(val) => {
-                    let e_new = val.saturating_sub(start.saturating_add(1));
-                    let s_new = val.saturating_sub(end.saturating_add(1));
-                    s_new..e_new
+                    let e = val.saturating_sub(start.saturating_sub(1));
+                    let s = val.saturating_sub(end.saturating_sub(1));
+                    s..e
                 }
             };
             match cond {
-                Some(Condition::LessThan(condval)) => todo!(),
-                Some(Condition::GreaterThan(condval)) => todo!(),
+                // I need to look at 2 branches, the range before I apply the transform and the
+                // range after I apply the transform.
+                Some(Condition::LessThan(condval)) => {
+                    // Transformed needs to be >= value, old needs to be < value
+                    let new_interval = new.start..new.end.min(*condval);
+                    let old_interval = *start.max(condval)..*end;
+                    if !new_interval.is_empty() {
+                        buffer.push(new_interval);
+                    }
+                    if !old_interval.is_empty() {
+                        buffer.push(old_interval);
+                    }
+                }
+                Some(Condition::GreaterThan(condval)) => {
+                    // Transformed needs to be <= value, old needs to be > value
+                    let new_interval = new.start.max(*condval + 1)..new.end;
+                    let old_interval = *start..*end.min(&(condval + 1));
+                    if !new_interval.is_empty() {
+                        buffer.push(new_interval);
+                    }
+                    if !old_interval.is_empty() {
+                        buffer.push(old_interval);
+                    }
+                }
                 None => buffer.push(new),
             }
         }
         // Sort and merge here?
         buffer.sort_unstable_by_key(|r| r.start);
+        // Rust has dedup and dedup by key which might be useful.
+        buffer.dedup_by(|a, b| {
+            // Since these come in 'backwards'
+            if a.start <= b.end {
+                // set this range's end point to the larger of the two
+                b.end = b.end.max(a.end);
+                true
+            } else {
+                false
+            }
+        });
         (intervals, buffer) = (buffer, intervals);
         buffer.clear();
     }
 
-    intervals.iter().fold(0, |acc, r| acc + (r.end - r.start)) as usize
+    intervals
+        .into_iter()
+        .fold(0, |acc, r| acc + (r.end - r.start)) as usize
 }
 
 #[cfg(test)]
@@ -181,4 +216,3 @@ acc = acc + -359";
         assert_eq!(ans, solve_part2(&input));
     }
 }
-
