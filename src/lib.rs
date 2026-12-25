@@ -41,6 +41,57 @@ pub fn parse_grid_char(input: &str) -> Vec<Vec<char>> {
         .collect()
 }
 
+/// Disjoint set implementation stolen from some DSA website for rust
+pub struct DisjointSet {
+    parent: Vec<usize>,
+    size: Vec<usize>,
+}
+
+impl DisjointSet {
+    /// Create a new DisjointSet with "n" elements. Each element is initially in it's own set.
+    pub fn new(n: usize) -> Self {
+        let mut parent = vec![0; n];
+        let size = vec![1; n];
+
+        for (i, item) in parent.iter_mut().enumerate() {
+            *item = i;
+        }
+
+        DisjointSet { parent, size }
+    }
+
+    // Path compression. I don't fully understand how this recursive function works or why it works.
+    pub fn find(&mut self, i: usize) -> usize {
+        if self.parent[i] == i {
+            i
+        } else {
+            let root = self.find(self.parent[i]);
+            self.parent[i] = root;
+            root
+        }
+    }
+
+    /// Union two sets together, return true if successful or false if already in the same set.
+    pub fn union(&mut self, i: usize, j: usize) -> bool {
+        let root_i = self.find(i);
+        let root_j = self.find(j);
+
+        // Already in the same set
+        if root_i == root_j {
+            return false;
+        }
+
+        if self.size[root_i] < self.size[root_j] {
+            self.parent[root_i] = root_j;
+            self.size[root_j] += self.size[root_i];
+        } else {
+            self.parent[root_j] = root_i;
+            self.size[root_i] += self.size[root_j];
+        }
+        true
+    }
+}
+
 // Ripped this from another template kinda
 pub type SolverFn = fn() -> anyhow::Result<()>;
 pub struct Solutions;
