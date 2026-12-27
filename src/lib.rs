@@ -42,6 +42,7 @@ pub fn parse_grid_char(input: &str) -> Vec<Vec<char>> {
 }
 
 /// Disjoint set implementation stolen from some DSA website for rust
+#[derive(Debug, Default, Clone)]
 pub struct DisjointSet {
     parent: Vec<usize>,
     size: Vec<usize>,
@@ -69,6 +70,11 @@ impl DisjointSet {
             self.parent[i] = root;
             root
         }
+    }
+
+    /// Determine if two elements are connected
+    pub fn is_connected(&mut self, i: usize, j: usize) -> bool {
+        self.find(i) == self.find(j)
     }
 
     /// Union two sets together, return true if successful or false if already in the same set.

@@ -1,6 +1,8 @@
 use crate::{
-    grid::Grid, load_input, point::DOWN, point::LEFT, point::ORTHOGONAL, point::Point,
-    point::RIGHT, point::UP,
+    DisjointSet,
+    grid::Grid,
+    load_input,
+    point::{DOWN, LEFT, ORTHOGONAL, Point, RIGHT, UP},
 };
 use anyhow::Result;
 use itertools::izip;
@@ -26,17 +28,16 @@ pub fn solve() -> Result<()> {
     Ok(())
 }
 
-fn parse(input: &str) -> Input {
-    let mut grid = Grid::new_from_str(input);
-    // I need the output of part 1 for part 2 so move all of this into the parse function.
-    // I think this is pretty straightforward. Run over the point-by-point, fill in everything that
-    // is constrained, and repeat until the grid is unchanged. Then calc the printing time.
-    // If a slot only has 1 or 2 valid openings, determine the valid character. If there are 3 or 4
-    // valid openings, we need to skip it for now.
-    //
-    // TODO: To speed this up, we can iterate over the whole grid the first time and create a list of
-    // points that are unknown, and then for the subsequent passes just iterate over the list of
-    // unknowns until they stop changing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+enum EdgeState {
+    Blocked,
+    Open,
+    Connected,
+    #[default]
+    Unknown,
+}
+
+fn make_forced(grid: &mut Grid<u8>) {
     let mut changed: bool = true;
 
     while changed {
@@ -51,75 +52,67 @@ fn parse(input: &str) -> Input {
                     continue;
                 }
                 // Not sure how to do this neatly.
-                // What's the logic to determine connections?
                 // If two paths are blocked, I must connect to the two remaining paths.
                 // If exactly two paths are available, I must connect to those paths regardless of
                 // how many other paths are open.
-                // U R D L
-                let mut good = [false; 4];
-                let mut blocked = [true; 4];
-                for (block, g, dir) in izip!(blocked.iter_mut(), good.iter_mut(), ORTHOGONAL) {
+                let mut edges = [EdgeState::Unknown; 4];
+                for (edge, dir) in izip!(edges.iter_mut(), ORTHOGONAL) {
                     let new_point = this_point + dir;
                     if let Some(next_val) = grid.get(&new_point) {
                         match next_val {
                             b'.' => {
-                                *block = false;
+                                *edge = EdgeState::Open;
                             }
-                            b'|' if dir == UP || dir == DOWN => {
-                                *block = false;
-                                *g = true;
+                            b'|' | b'7' | b'F' if dir == UP => {
+                                *edge = EdgeState::Connected;
                             }
-                            b'-' if dir == LEFT || dir == RIGHT => {
-                                *block = false;
-                                *g = true;
+                            b'|' | b'J' | b'L' if dir == DOWN => {
+                                *edge = EdgeState::Connected;
                             }
-                            b'J' if dir == RIGHT || dir == DOWN => {
-                                *block = false;
-                                *g = true;
+                            b'J' | b'7' | b'-' if dir == RIGHT => {
+                                *edge = EdgeState::Connected;
                             }
-                            b'7' if dir == RIGHT || dir == UP => {
-                                *block = false;
-                                *g = true;
+                            b'L' | b'F' | b'-' if dir == LEFT => {
+                                *edge = EdgeState::Connected;
                             }
-                            b'L' if dir == LEFT || dir == DOWN => {
-                                *block = false;
-                                *g = true;
+                            b'#' => {
+                                *edge = EdgeState::Blocked;
                             }
-                            b'F' if dir == LEFT || dir == UP => {
-                                *block = false;
-                                *g = true;
+                            _ => {
+                                // Hit an existing trace in a invalid direction
+                                *edge = EdgeState::Blocked;
                             }
-                            b'#' => {}
-                            _ => {}
                         }
+                    } else {
+                        // If we hit this, grid.get() returned None -> out of bounds
+                        *edge = EdgeState::Blocked;
                     }
                 }
                 // If exactly 2 paths are known, I must connect them
-                // U R D L
-                if good.iter().filter(|&&b| b).count() == 2 {
+                if edges.iter().filter(|&&b| b == EdgeState::Connected).count() == 2 {
                     let this_val = grid.get_mut(&this_point).unwrap();
-                    match good {
-                        [true, false, false, true] => {
+                    match edges {
+                        [EdgeState::Connected, _, _, EdgeState::Connected] => {
                             *this_val = b'J';
                             changed = true;
                         }
-                        [true, true, false, false] => {
+                        [EdgeState::Connected, EdgeState::Connected, _, _] => {
                             *this_val = b'L';
                             changed = true;
                         }
-                        [false, false, true, true] => {
+                        [_, _, EdgeState::Connected, EdgeState::Connected] => {
                             *this_val = b'7';
                             changed = true;
                         }
-                        [false, true, true, false] => {
+                        [_, EdgeState::Connected, EdgeState::Connected, _] => {
                             *this_val = b'F';
                             changed = true;
                         }
-                        [false, true, false, true] => {
+                        [_, EdgeState::Connected, _, EdgeState::Connected] => {
                             *this_val = b'-';
                             changed = true;
                         }
-                        [true, false, true, false] => {
+                        [EdgeState::Connected, _, EdgeState::Connected, _] => {
                             *this_val = b'|';
                             changed = true;
                         }
@@ -127,31 +120,30 @@ fn parse(input: &str) -> Input {
                     }
                     continue;
                 }
-                // U, R, D, L
                 // If two paths are blocked, I must connect to the two remaining paths.
                 let this_val = grid.get_mut(&this_point).unwrap();
-                match blocked {
-                    [false, true, true, false] => {
+                match edges {
+                    [_, EdgeState::Blocked, EdgeState::Blocked, _] => {
                         *this_val = b'J';
                         changed = true;
                     }
-                    [true, true, false, false] => {
+                    [EdgeState::Blocked, EdgeState::Blocked, _, _] => {
                         *this_val = b'7';
                         changed = true;
                     }
-                    [false, false, true, true] => {
+                    [_, _, EdgeState::Blocked, EdgeState::Blocked] => {
                         *this_val = b'L';
                         changed = true;
                     }
-                    [true, false, false, true] => {
+                    [EdgeState::Blocked, _, _, EdgeState::Blocked] => {
                         *this_val = b'F';
                         changed = true;
                     }
-                    [false, true, false, true] => {
+                    [_, EdgeState::Blocked, _, EdgeState::Blocked] => {
                         *this_val = b'|';
                         changed = true;
                     }
-                    [true, false, true, false] => {
+                    [EdgeState::Blocked, _, EdgeState::Blocked, _] => {
                         *this_val = b'-';
                         changed = true;
                     }
@@ -160,44 +152,210 @@ fn parse(input: &str) -> Input {
             }
         }
     }
+}
+
+fn parse(input: &str) -> Input {
+    let mut grid = Grid::new_from_str(input);
+    // I need to make all forced moves for part 1 and then also for part 2 so might as well do it
+    // in the parsing function.
+
+    make_forced(&mut grid);
 
     grid
 }
 
-impl Grid<u8> {
-    fn calc_print_time(&self) -> usize {
-        let mut total_us = 0;
-        for y in 0..self.height as i32 {
-            for x in 0..self.width as i32 {
-                let base_time = match self.get(&Point { x, y }) {
-                    Some(b'|') => 2,
-                    Some(b'-') => 3,
-                    Some(b'F') => 5,
-                    Some(b'7') => 7,
-                    Some(b'L') => 11,
-                    Some(b'J') => 13,
-                    _ => 0,
-                };
-                total_us += base_time * (1 + x as usize * 1000 + y as usize);
-            }
+fn calc_print_time(grid: &Grid<u8>) -> usize {
+    let mut total_us = 0;
+    for y in 0..grid.height as i32 {
+        for x in 0..grid.width as i32 {
+            let base_time = match grid.get(&Point { x, y }) {
+                Some(b'|') => 2,
+                Some(b'-') => 3,
+                Some(b'F') => 5,
+                Some(b'7') => 7,
+                Some(b'L') => 11,
+                Some(b'J') => 13,
+                _ => 0,
+            };
+            total_us += base_time * (1 + x as usize * 1000 + y as usize);
         }
-        total_us
     }
+    total_us
 }
 
 fn solve_part1(input: &mut Input) -> usize {
-    input.calc_print_time()
+    calc_print_time(input)
 }
 
-fn solve_part2(input: &mut Input) -> i32 {
-    // We need to form 1 big circuit. I don't know if there's a better way to do this than to kind
-    // of brute force/recursive backtrack. We know everything on the board so far is rigid and can't
-    // move. So I think we determine valid wires for a point, log which options are valid, pick one,
-    // if it makes a loop and it's not the last wire, pick the other, move to the next point. If we
-    // have multiple options that don't make a loop, pick one and push the others on a stack. If we
-    // ever make a loop before the final piece we backtrack to the previous option on the stack.
-    // Continue this until we place all the pieces at which point the final point should be a loop.
-    0
+fn solve_part2(input: &mut Input) -> usize {
+    // We need to form 1 big circuit. Apparently DFS or BFS takes too long but using a disjoint
+    // union will work.
+    let mut djs = DisjointSet::new(input.width * input.height);
+    let mut max_loop_size: usize = 0;
+    // I need to run through every existing trace and assign to a set, also an unknown trace that
+    // connects to the end of an existing trace must belong to the current set
+    for y in 0..input.height {
+        for x in 0..input.width {
+            let this_point = Point {
+                x: x as i32,
+                y: y as i32,
+            };
+            let this_idx = x + y * input.width;
+            let Some(this_val) = input.get(&this_point) else {
+                continue;
+            };
+            if *this_val != b'#' {
+                max_loop_size += 1;
+            }
+            for dir in ORTHOGONAL {
+                let new_point = this_point + dir;
+                if let Some(next_val) = input.get(&new_point)
+                    && *next_val != b'#'
+                {
+                    let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                    match this_val {
+                        b'|' | b'7' | b'F' if dir == DOWN => {
+                            djs.union(this_idx, next_idx);
+                        }
+                        b'|' | b'J' | b'L' if dir == UP => {
+                            djs.union(this_idx, next_idx);
+                        }
+                        b'J' | b'7' | b'-' if dir == LEFT => {
+                            djs.union(this_idx, next_idx);
+                        }
+                        b'L' | b'F' | b'-' if dir == RIGHT => {
+                            djs.union(this_idx, next_idx);
+                        }
+                        b'#' => {}
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    // TODO this is really ugly
+    let mut changed: bool = true;
+
+    while changed {
+        changed = false;
+        for y in 0..input.height {
+            for x in 0..input.width {
+                let this_point = Point {
+                    x: x as i32,
+                    y: y as i32,
+                };
+                if input.get(&this_point).is_none_or(|&e| e != b'.') {
+                    continue;
+                }
+                let this_idx = this_point.x as usize + this_point.y as usize * input.width;
+                // Not sure how to do this neatly.
+                // If two paths are blocked, I must connect to the two remaining paths.
+                // If exactly two paths are connected, I must connect to those paths regardless of
+                // how many other paths are open.
+                let mut edges = [EdgeState::Unknown; 4];
+                for (edge, dir) in izip!(edges.iter_mut(), ORTHOGONAL) {
+                    let new_point = this_point + dir;
+                    let next_val = input.get(&new_point).unwrap_or(&b'#'); // Return a wall if we're out of bounds
+                    match next_val {
+                        b'.' => {
+                            let next_idx =
+                                new_point.x as usize + new_point.y as usize * input.width;
+                            if djs.is_connected(this_idx, next_idx)
+                                && djs.size[this_idx] < max_loop_size
+                            {
+                                *edge = EdgeState::Blocked;
+                            } else {
+                                *edge = EdgeState::Open;
+                            }
+                        }
+                        b'|' | b'7' | b'F' if dir == UP => {
+                            *edge = EdgeState::Connected;
+                        }
+                        b'|' | b'J' | b'L' if dir == DOWN => {
+                            *edge = EdgeState::Connected;
+                        }
+                        b'J' | b'7' | b'-' if dir == RIGHT => {
+                            *edge = EdgeState::Connected;
+                        }
+                        b'L' | b'F' | b'-' if dir == LEFT => {
+                            *edge = EdgeState::Connected;
+                        }
+                        b'#' => {
+                            *edge = EdgeState::Blocked;
+                        }
+                        _ => {
+                            // Hit an existing trace in a invalid direction
+                            *edge = EdgeState::Blocked;
+                        }
+                    }
+                }
+                // Go through the edges and join to the djs if we update something
+                let [up, right, down, left] = edges;
+                if (up == EdgeState::Blocked && down == EdgeState::Blocked)
+                    || (left == EdgeState::Connected && right == EdgeState::Connected)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'-';
+                    changed = true;
+                    for dir in [LEFT, RIGHT] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                } else if (up == EdgeState::Connected && down == EdgeState::Connected)
+                    || (left == EdgeState::Blocked && right == EdgeState::Blocked)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'|';
+                    changed = true;
+                    for dir in [UP, DOWN] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                } else if (up == EdgeState::Connected && right == EdgeState::Connected)
+                    || (left == EdgeState::Blocked && down == EdgeState::Blocked)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'L';
+                    changed = true;
+                    for dir in [UP, RIGHT] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                } else if (up == EdgeState::Connected && left == EdgeState::Connected)
+                    || (down == EdgeState::Blocked && right == EdgeState::Blocked)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'J';
+                    changed = true;
+                    for dir in [UP, LEFT] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                } else if (right == EdgeState::Connected && down == EdgeState::Connected)
+                    || (left == EdgeState::Blocked && up == EdgeState::Blocked)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'F';
+                    changed = true;
+                    for dir in [RIGHT, DOWN] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                } else if (left == EdgeState::Connected && down == EdgeState::Connected)
+                    || (right == EdgeState::Blocked && up == EdgeState::Blocked)
+                {
+                    *input.get_mut(&this_point).unwrap() = b'7';
+                    changed = true;
+                    for dir in [LEFT, DOWN] {
+                        let new_point = this_point + dir;
+                        let next_idx = new_point.x as usize + new_point.y as usize * input.width;
+                        djs.union(this_idx, next_idx);
+                    }
+                }
+            }
+        }
+    }
+    calc_print_time(input)
 }
 
 #[cfg(test)]
