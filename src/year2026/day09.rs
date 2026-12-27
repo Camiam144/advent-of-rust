@@ -260,8 +260,9 @@ fn solve_part2(input: &mut Input) -> usize {
                         b'.' => {
                             let next_idx =
                                 new_point.x as usize + new_point.y as usize * input.width;
+                            let this_size = djs.find(this_idx);
                             if djs.is_connected(this_idx, next_idx)
-                                && djs.size[this_idx] < max_loop_size
+                                && djs.size[this_size] < max_loop_size
                             {
                                 *edge = EdgeState::Blocked;
                             } else {
